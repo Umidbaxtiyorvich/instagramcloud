@@ -326,6 +326,9 @@ export async function reelsVideoTayyor(userId: string, kalit: string, uploadId: 
   if (!akk) return reelsVideoXato(userId, kalit, "Instagram ulanmagan");
   const s = await sozlama(userId);
   if (s.reelsTasdiq) {
+    // qayta yuborilgan video (oldingi urinish o'rtada uzilgan) — ikkinchi tasdiq so'ralmaydi
+    const bor = await prisma.approval.findFirst({ where: { userId, status: "pending", payload: { contains: `"miyaKalit":${JSON.stringify(kalit)}` } } });
+    if (bor) return;
     const payload = { accountId: akk.id, uploadId, caption, baseUrl: configuredUrl(), miyaKalit: kalit };
     const row = await prisma.approval.create({
       data: { userId, accountId: akk.id, toolName: "publish_reel", summary: `Miya: Reels — «${caption.slice(0, 80)}»`, payload: JSON.stringify(payload) },

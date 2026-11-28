@@ -63,15 +63,16 @@ export async function ishTugadi(id: string, bytes: Uint8Array) {
   const ish = await prisma.videoIsh.findUnique({ where: { id } });
   if (!ish || ish.holat === "tayyor") throw new Error("Ish topilmadi yoki allaqachon tugagan");
   const u = await saveBytes(ish.userId, bytes, `video-${Date.now()}.mp4`, "video/mp4");
-  await prisma.videoIsh.update({ where: { id }, data: { holat: "tayyor", uploadId: u.id } });
   const meta = JSON.parse(ish.meta) as { kalit?: string; caption?: string };
   // miya.ts → mcp.ts → video-ish.ts aylanasiga tushmaslik uchun kech yuklaymiz
   const miya = await import("./miya");
+  // avval videoni egasiga topshiramiz, keyin «tayyor» — o'rtada baza uzilsa, runner qayta yuboradi va video yo'qolmaydi
   if (ish.maqsad === "miya-reels" && meta.kalit) {
     await miya.reelsVideoTayyor(ish.userId, meta.kalit, u.id, meta.caption ?? "");
   } else {
     await miya.videoXabar(ish.userId, `🎬 Video tayyor: ${u.filename} (upload_id ${u.id}). Ko'rish: ${mediaUrl(u.publicToken)}\nJoylash uchun ofisda ayting yoki «Rejadagi postlar»da vaqtga qo'ying.`, `video:${id}`);
   }
+  await prisma.videoIsh.update({ where: { id }, data: { holat: "tayyor", uploadId: u.id } });
 }
 
 export async function ishXato(id: string, xato: string) {

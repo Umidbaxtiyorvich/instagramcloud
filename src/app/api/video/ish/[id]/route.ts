@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { ishTugadi, ishXato, runnerTekshir } from "@/lib/video-ish";
 import { MAX_VIDEO_BYTES } from "@/lib/uploads";
@@ -8,6 +9,12 @@ import { MAX_VIDEO_BYTES } from "@/lib/uploads";
 export const maxDuration = 300;
 
 type Ctx = { params: Promise<{ id: string }> };
+
+// Baza vaqtincha javob bermasa — 503: runner bir necha daqiqa kutib qayta yuboradi (400 da urinmaydi)
+const bazaYoq = (e: unknown) =>
+  e instanceof Prisma.PrismaClientInitializationError ||
+  (e instanceof Prisma.PrismaClientKnownRequestError && ["P1001", "P1002", "P1008", "P1017", "P2024"].includes(e.code)) ||
+  (e instanceof Error && /Can't reach database server|Timed out fetching a new connection/i.test(e.message));
 
 async function ruxsat(req: Request) {
   try {
@@ -44,6 +51,6 @@ export async function POST(req: Request, { params }: Ctx) {
     return NextResponse.json({ ok: true });
   } catch (e) {
     console.error("video ish:", e);
-    return NextResponse.json({ error: e instanceof Error ? e.message : "xato" }, { status: 400 });
+    return NextResponse.json({ error: e instanceof Error ? e.message : "xato" }, { status: bazaYoq(e) ? 503 : 400 });
   }
 }
